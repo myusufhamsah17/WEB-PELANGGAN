@@ -8,8 +8,8 @@
 @layer base {
   :root {
     font-family: var(--font-sans);
-    color: #35241b;
-    background: #fbf8f4;
+    color: #10213c;
+    background: #f3f7fd;
     font-synthesis: none;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
@@ -21,7 +21,7 @@
     margin: 0;
     min-width: 320px;
     min-height: 100vh;
-    background: #fbf8f4;
+    background: #f3f7fd;
   }
 
   button,
