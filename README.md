@@ -8,9 +8,11 @@ Proyek mandiri untuk halaman pemesanan pelanggan. Kode dashboard/admin tidak dis
 2. Isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` dari pengaturan API Supabase.
 3. Jalankan `npm install`.
 4. Jalankan `npm run dev`.
-5. Buka alamat yang ditampilkan Vite untuk melihat menu penjual bawaan. Untuk membuka penjual lain, gunakan parameter `?menu=<ID_PENJUAL>`.
+5. Buka alamat yang ditampilkan Vite. Tanpa kredensial Supabase, halaman menjalankan katalog demo dan checkout simulasi. Setelah Supabase dikonfigurasi, halaman memuat menu penjual bawaan.
 
-Contoh penjual bawaan: `http://localhost:5175/`
+Untuk membuka penjual tertentu, gunakan parameter `?menu=<ID_PENJUAL>`.
+
+Contoh menu bawaan/demo: `http://localhost:5175/`
 
 Contoh penjual lain: `http://localhost:5175/?menu=ID_PENJUAL`
 
