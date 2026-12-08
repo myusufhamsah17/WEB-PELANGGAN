@@ -346,7 +346,7 @@ export function PublicSellerMenuPage({ sellerId, supabase }) {
   };
 
   return (
-    <main className={`min-h-screen bg-[#F8FAFC] px-3 text-[#10213c] sm:px-4 ${currentPage === 'menu' && cart.length > 0 ? 'pb-28 sm:pb-32' : 'pb-8 sm:pb-12'}`}>
+    <main className={`min-h-screen bg-[#F8FAFC] px-3 text-[#10213c] sm:px-4 ${currentPage === 'menu' && cart.length > 0 ? 'pb-[calc(11rem+env(safe-area-inset-bottom))] sm:pb-32' : 'pb-8 sm:pb-12'}`}>
       <div className="mx-auto max-w-6xl">
         <header className="-mx-3 flex flex-wrap items-center justify-between gap-3 border-b border-[#e4ebf5] bg-[#f8fafc] px-3 py-3 sm:-mx-4 sm:px-4">
           <div className="flex items-center gap-3">
@@ -782,7 +782,7 @@ export function PublicSellerMenuPage({ sellerId, supabase }) {
         </footer>
       </div>
       {currentPage === 'menu' && cart.length > 0 && !isLoading && !error && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#dce6f4] bg-white/95 p-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgba(73,45,28,.1)] backdrop-blur">
+        <div className="fixed inset-x-0 bottom-[4.5rem] z-40 border-t border-[#dce6f4] bg-white/95 p-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgba(73,45,28,.1)] backdrop-blur sm:bottom-0">
           <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="m-0 truncate text-xs font-semibold text-[#61728d]">
