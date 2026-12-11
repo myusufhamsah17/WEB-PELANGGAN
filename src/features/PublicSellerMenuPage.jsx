@@ -85,7 +85,7 @@ function sortMenuProducts(products = []) {
   });
 }
 
-export function PublicSellerMenuPage({ sellerId, supabase }) {
+export function PublicSellerMenuPage({ sellerId, supabase, driverName = '' }) {
   const isDemoMode = !supabase;
   const [menu, setMenu] = useState(isDemoMode
     ? { ...demoSellerMenu, products: sortMenuProducts(demoSellerMenu.products) }
@@ -376,6 +376,11 @@ export function PublicSellerMenuPage({ sellerId, supabase }) {
               <p className="m-0 mt-0.5 text-[10px] text-[#718096]">{currentPage === 'menu' ? 'Coffee & kitchen' : 'Pembayaran pesanan'}</p>
             </div>
           </div>
+          {(driverName || menu?.seller?.driverName) && (
+            <div className="order-2 rounded-full border border-[#bcd0ef] bg-[#edf4ff] px-3 py-2 text-[10px] font-bold text-[#285caa] sm:order-none sm:text-xs">
+              Driver: <span className="uppercase">{driverName || menu.seller.driverName}</span>
+            </div>
+          )}
           {currentPage === 'menu' ? (
             <>
               <nav aria-label="Navigasi utama" className="order-3 flex w-full items-center justify-between gap-2 pb-1 text-[11px] font-semibold text-[#53657d] sm:justify-start sm:gap-5 sm:text-xs lg:order-none lg:w-auto lg:pb-0">
@@ -430,6 +435,12 @@ export function PublicSellerMenuPage({ sellerId, supabase }) {
           <div aria-hidden="true" className="absolute -bottom-40 right-1/4 -z-10 h-72 w-72 rounded-full bg-[#72a9ff]/20 blur-3xl" />
           <div className="grid items-center gap-5 md:grid-cols-[1.05fr_.95fr] lg:gap-10">
             <div className="max-w-2xl">
+              {(driverName || menu?.seller?.driverName) && (
+                <div className="mb-4 inline-flex items-center rounded-full border border-[#87b1ef]/40 bg-[#1D5FD6]/20 px-3 py-2 text-xs font-bold text-white">
+                  Driver <span className="mx-2 text-[#87b1ef]">•</span>
+                  <span className="uppercase">{driverName || menu.seller.driverName}</span>
+                </div>
+              )}
               <p className="mb-3 text-[10px] font-bold uppercase tracking-[.24em] text-[#a9ccff] sm:text-xs">Where every cup tells a story</p>
               <h1 className="m-0 break-words font-display text-4xl font-extrabold uppercase leading-[.98] tracking-tight sm:text-6xl">
                 What&apos;s <span className="text-[#63a0ff]">yours?</span>

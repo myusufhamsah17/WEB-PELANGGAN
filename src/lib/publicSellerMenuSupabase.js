@@ -68,6 +68,7 @@ export async function loadPublicSellerMenu(supabase, sellerId) {
     seller: {
       id: data.seller.id,
       name: data.seller.name,
+      driverName: data.seller.driver_name || data.seller.driverName || '',
     },
     products: data.products.map((product) => ({
       id: product.id,

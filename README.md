@@ -12,6 +12,12 @@ Proyek mandiri untuk halaman pemesanan pelanggan. Kode dashboard/admin tidak dis
 
 Untuk membuka penjual tertentu, gunakan parameter `?menu=<ID_PENJUAL>`.
 
+Untuk menampilkan nama driver di bagian atas halaman pelanggan, tambahkan
+`&driver=<NAMA_DRIVER>` pada tautan QR. Nama dengan spasi ditulis dengan
+URL encoding, misalnya `Driver%20A`.
+
+Contoh: `http://localhost:5175/?menu=ID_PENJUAL&driver=Driver%20A`
+
 Contoh menu bawaan/demo: `http://localhost:5175/`
 
 Contoh penjual lain: `http://localhost:5175/?menu=ID_PENJUAL`
