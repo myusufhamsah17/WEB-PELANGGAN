@@ -10,10 +10,7 @@ import {
 } from '../lib/publicSellerMenuSupabase.js';
 
 function ProductCard({ product, onAdd }) {
-  const [selectedVariant, setSelectedVariant] = useState('');
-  const [selectedPrice, setSelectedPrice] = useState(product.price);
-  const priceOptions = product.priceOptions.length ? product.priceOptions : [product.price];
-  const image = product.variantImages?.[selectedVariant] || product.image;
+  const image = product.image;
 
   return (
     <article className="group min-w-0 overflow-hidden rounded-3xl border border-[#dce6f4] bg-white shadow-[0_8px_24px_rgba(16,43,82,.07)] transition duration-200 hover:-translate-y-1 hover:shadow-[0_14px_32px_rgba(16,43,82,.12)]">
@@ -32,36 +29,11 @@ function ProductCard({ product, onAdd }) {
       <div className="px-3 pb-4 pt-2 sm:px-5 sm:pb-5">
         <p className="m-0 text-[9px] font-bold uppercase tracking-[.14em] text-[#3674cd] sm:text-[11px]">{product.category}</p>
         <h2 className="mb-0 mt-1 break-words font-display text-sm font-extrabold text-[#10213c] sm:text-lg">{product.name}</h2>
-        <p className="mb-0 mt-2 font-display text-sm font-extrabold text-[#123f82] sm:text-base">{formatRupiah(selectedPrice)}</p>
-        {product.variants.length > 0 && (
-          <label className="mt-3 block text-[11px] font-semibold text-[#61728d] sm:text-xs">
-            Pilih varian
-            <select
-              className="mt-1 w-full min-w-0 rounded-xl border border-[#dce6f4] bg-white px-2 py-2 text-xs text-[#10213c] sm:px-3 sm:text-sm"
-              onChange={(event) => setSelectedVariant(event.target.value)}
-              value={selectedVariant}
-            >
-              <option value="">Original</option>
-              {product.variants.map((variant) => <option key={variant} value={variant}>{variant}</option>)}
-            </select>
-          </label>
-        )}
-        {priceOptions.length > 1 && (
-          <label className="mt-3 block text-[11px] font-semibold text-[#61728d] sm:text-xs">
-            Pilih harga
-            <select
-              className="mt-1 w-full min-w-0 rounded-xl border border-[#dce6f4] bg-white px-2 py-2 text-xs text-[#10213c] sm:px-3 sm:text-sm"
-              onChange={(event) => setSelectedPrice(Number(event.target.value))}
-              value={selectedPrice}
-            >
-              {priceOptions.map((price) => <option key={price} value={price}>{formatRupiah(price)}</option>)}
-            </select>
-          </label>
-        )}
+        <p className="mb-0 mt-2 font-display text-sm font-extrabold text-[#123f82] sm:text-base">{formatRupiah(product.price)}</p>
         <button
           className="mt-3 min-h-11 w-full rounded-xl bg-[#1D5FD6] px-1.5 py-2.5 text-[10px] font-bold leading-tight text-white transition hover:bg-[#174eb3] disabled:cursor-not-allowed disabled:bg-[#c8d7e9] sm:mt-4 sm:px-4 sm:text-sm"
           disabled={product.stock < 1}
-          onClick={() => onAdd(product, selectedVariant, Number(selectedPrice))}
+          onClick={() => onAdd(product, '', Number(product.price))}
           type="button"
         >
           {product.stock > 0 ? 'Tambah ke keranjang' : 'Stok habis'}
@@ -100,9 +72,24 @@ function StockBadge({ stock }) {
   );
 }
 
+function sortMenuProducts(products = []) {
+  return [...products].sort((first, second) => {
+    const firstIsAddOn = first.category?.toLowerCase().includes('add-on')
+      || first.name?.toLowerCase().includes('add-on');
+    const secondIsAddOn = second.category?.toLowerCase().includes('add-on')
+      || second.name?.toLowerCase().includes('add-on');
+
+    if (firstIsAddOn !== secondIsAddOn) return firstIsAddOn ? 1 : -1;
+    return String(first.category || '').localeCompare(String(second.category || ''), 'id')
+      || String(first.name || '').localeCompare(String(second.name || ''), 'id');
+  });
+}
+
 export function PublicSellerMenuPage({ sellerId, supabase }) {
   const isDemoMode = !supabase;
-  const [menu, setMenu] = useState(isDemoMode ? demoSellerMenu : null);
+  const [menu, setMenu] = useState(isDemoMode
+    ? { ...demoSellerMenu, products: sortMenuProducts(demoSellerMenu.products) }
+    : null);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(!isDemoMode);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -165,10 +152,24 @@ export function PublicSellerMenuPage({ sellerId, supabase }) {
     let hasLoaded = false;
 
     if (isDemoMode) {
-      setMenu(demoSellerMenu);
+      setMenu({ ...demoSellerMenu, products: sortMenuProducts(demoSellerMenu.products) });
       setError('');
       setIsLoading(false);
-      return undefined;
+      setLastUpdated(new Date());
+      let isActive = true;
+      const refreshTimer = window.setInterval(() => {
+        if (!isActive) return;
+        setIsRefreshing(true);
+        window.setTimeout(() => {
+          if (!isActive) return;
+          setLastUpdated(new Date());
+          setIsRefreshing(false);
+        }, 350);
+      }, 20000);
+      return () => {
+        isActive = false;
+        window.clearInterval(refreshTimer);
+      };
     }
 
     const refreshMenu = async () => {
@@ -176,16 +177,33 @@ export function PublicSellerMenuPage({ sellerId, supabase }) {
       try {
         const nextMenu = await loadPublicSellerMenu(supabase, sellerId);
         if (!isActive) return;
-        setMenu(nextMenu);
+        setMenu({ ...nextMenu, products: sortMenuProducts(nextMenu.products) });
+        setCart((current) => current.flatMap((item) => {
+          const latestProduct = nextMenu.products.find((product) => product.id === item.product.id);
+          const quantity = latestProduct ? Math.min(item.quantity, Number(latestProduct.stock) || 0) : 0;
+          if (quantity < 1) return [];
+          return [{
+            ...item,
+            quantity,
+            product: latestProduct,
+            price: item.variant && latestProduct.priceOptions?.length
+              ? Number(latestProduct.priceOptions[0])
+              : Number(latestProduct.price),
+          }];
+        }));
         setError('');
         setLastUpdated(new Date());
       } catch (loadError) {
         console.error('Gagal memuat menu dan stok publik penjual.', loadError);
         if (!isActive) return;
         setMenu(null);
-        setError(loadError?.code === 'PGRST202'
-          ? 'Menu ini belum disiapkan oleh pengelola. Silakan hubungi penjual.'
-          : loadError?.message || 'Menu dan stok belum dapat dimuat.');
+        const invalidMenu = loadError?.code === '22P02'
+          || /tidak ditemukan|tidak aktif|tidak valid|invalid/i.test(loadError?.message || '');
+        setError(invalidMenu
+          ? 'QR Code tidak valid atau menu penjual tidak tersedia. Periksa kembali QR, tautan, atau status penjual.'
+          : loadError?.code === 'PGRST202'
+            ? 'Menu ini belum disiapkan oleh pengelola. Silakan hubungi penjual.'
+            : 'Menu dan stok belum dapat dimuat. Periksa koneksi internet Anda, lalu coba lagi.');
       } finally {
         if (isActive) {
           hasLoaded = true;
@@ -490,7 +508,9 @@ export function PublicSellerMenuPage({ sellerId, supabase }) {
         {lastUpdated && (
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[#61728d]" role="status" aria-live="polite">
             <span>
-              {isRefreshing ? 'Memperbarui stok…' : `Terakhir diperbarui pukul ${lastUpdated.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}`}
+              {isRefreshing
+                ? 'Memperbarui stok…'
+                : `Pembaruan stok terakhir: ${lastUpdated.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}, pukul ${lastUpdated.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`}
             </span>
             <span>Stok diperiksa otomatis setiap 20 detik</span>
           </div>
@@ -504,14 +524,19 @@ export function PublicSellerMenuPage({ sellerId, supabase }) {
           <section className="rounded-2xl border border-[#ead5cc] bg-white p-6 text-sm text-[#8b5545]" role="alert">
             <h2 className="m-0 font-display text-lg font-bold">Menu belum tersedia</h2>
             <p className="mb-0 mt-2 leading-6">{error}</p>
-            <p className="mb-0 mt-2 text-xs text-[#61728d]">Periksa QR atau coba pindai kembali beberapa saat lagi.</p>
-            <button className="mt-4 rounded-lg bg-[#1D5FD6] px-4 py-2 text-xs font-bold text-white hover:bg-[#174eb3]" onClick={() => window.location.reload()} type="button">
+            <p className="mb-0 mt-2 text-xs text-[#61728d]">QR Code tidak valid atau menu penjual sedang tidak tersedia. Periksa QR atau coba pindai kembali.</p>
+            <button
+              className="mt-4 min-h-11 rounded-lg bg-[#1D5FD6] px-4 py-2 text-sm font-bold text-white hover:bg-[#174eb3] focus:outline-none focus:ring-2 focus:ring-[#1D5FD6] focus:ring-offset-2"
+              onClick={() => window.location.reload()}
+              type="button"
+            >
               Coba lagi
             </button>
           </section>
         ) : menu.products.length === 0 ? (
-          <section className="rounded-2xl border border-[#dce6f4] bg-white p-8 text-center text-sm text-[#61728d]">
-            Belum ada produk aktif pada menu penjual ini.
+          <section aria-live="polite" className="rounded-2xl border border-[#dce6f4] bg-white p-8 text-center text-sm text-[#61728d]" role="status">
+            <p className="m-0 font-bold text-[#10213c]">Belum ada produk aktif</p>
+            <p className="mb-0 mt-2">Belum ada produk aktif pada menu penjual ini. Silakan periksa kembali beberapa saat lagi.</p>
           </section>
         ) : (
           visibleProducts.length === 0 ? (
