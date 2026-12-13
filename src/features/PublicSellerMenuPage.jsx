@@ -104,8 +104,6 @@ export function PublicSellerMenuPage({ sellerId, supabase, driverName = '' }) {
   const [activeOrder, setActiveOrder] = useState(null);
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
   const [orderError, setOrderError] = useState('');
-  const [contactSent, setContactSent] = useState(false);
-  const [newsletterJoined, setNewsletterJoined] = useState(false);
   const [showAllBranches, setShowAllBranches] = useState(false);
   const requestId = useRef(null);
   const cartTotal = useMemo(
@@ -113,22 +111,44 @@ export function PublicSellerMenuPage({ sellerId, supabase, driverName = '' }) {
     [cart],
   );
   const categories = useMemo(
-    () => ['Semua menu', ...new Set((menu?.products || []).map((product) => product.category).filter(Boolean))],
+    () => ['Semua menu', 'Menu populer', ...new Set((menu?.products || []).map((product) => product.category).filter(Boolean))],
     [menu],
   );
   const visibleProducts = useMemo(
-    () => activeCategory === 'Semua menu'
-      ? menu?.products || []
-      : (menu?.products || []).filter((product) => product.category === activeCategory),
+    () => {
+      if (activeCategory === 'Semua menu') return menu?.products || [];
+      if (activeCategory === 'Menu populer') {
+        const products = menu?.products || [];
+        const configuredIds = (menu?.bestSellerIds || []).map(String);
+
+        if (configuredIds.length > 0) {
+          const byId = new Map(products.map((product) => [String(product.id), product]));
+          return configuredIds
+            .map((id) => byId.get(id))
+            .filter(Boolean)
+            .slice(0, 6);
+        }
+
+        const ranked = products.filter((product) => (
+          product.isPopular
+          || product.bestSellerRank > 0
+          || product.weeklySalesCount > 0
+        ));
+        if (ranked.length > 0) {
+          return [...ranked].sort((first, second) => (
+            (first.bestSellerRank || 0) - (second.bestSellerRank || 0)
+            || second.weeklySalesCount - first.weeklySalesCount
+          )).slice(0, 6);
+        }
+
+        return products.filter((product) => product.isPopular).slice(0, 6);
+      }
+      return (menu?.products || []).filter((product) => product.category === activeCategory);
+    },
     [activeCategory, menu],
   );
   const featuredProduct = menu?.products.find((product) => product.id === featuredProductId)
     || menu?.products[0];
-  const popularProducts = menu?.products.filter((product) => product.isPopular).slice(0, 3)
-    || [];
-  const storefrontPopularProducts = popularProducts.length > 0
-    ? popularProducts
-    : (menu?.products || []).slice(0, 3);
 
   useEffect(() => {
     const previousTitle = document.title;
@@ -385,9 +405,14 @@ export function PublicSellerMenuPage({ sellerId, supabase, driverName = '' }) {
             <>
               <nav aria-label="Navigasi utama" className="order-3 flex w-full items-center justify-between gap-2 pb-1 text-[11px] font-semibold text-[#53657d] sm:justify-start sm:gap-5 sm:text-xs lg:order-none lg:w-auto lg:pb-0">
                 <a className="transition hover:text-[#1D5FD6]" href="#daftar-menu">Menu</a>
-                <a className="transition hover:text-[#1D5FD6]" href="#popular">Populer</a>
+                <a
+                  className="transition hover:text-[#1D5FD6]"
+                  href="#daftar-menu"
+                  onClick={() => setActiveCategory('Menu populer')}
+                >
+                  Populer
+                </a>
                 <a className="transition hover:text-[#1D5FD6]" href="#branches">Cabang</a>
-                <a className="transition hover:text-[#1D5FD6]" href="#contact">Kontak</a>
               </nav>
               <div className="flex items-center gap-2">
                 {isDemoMode ? (
@@ -590,21 +615,6 @@ export function PublicSellerMenuPage({ sellerId, supabase, driverName = '' }) {
           </div>
         </section>
 
-        <section aria-labelledby="popular-title" className="scroll-mt-24 py-9 sm:py-12" id="popular">
-          <div className="mb-5 flex items-end justify-between gap-3 sm:mb-7">
-            <div>
-              <p className="mb-1 text-[10px] font-bold uppercase tracking-[.2em] text-[#1D5FD6]">Pilihan pelanggan</p>
-              <h2 className="m-0 font-display text-2xl font-extrabold text-[#0B2545] sm:text-3xl" id="popular-title">Menu populer</h2>
-            </div>
-            <a className="text-xs font-bold text-[#1D5FD6] hover:underline" href="#daftar-menu">Lihat semua</a>
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-5">
-            {storefrontPopularProducts.map((product) => (
-              <ProductCard key={`popular-${product.id}`} onAdd={addToCart} product={product} />
-            ))}
-          </div>
-        </section>
-
         <section aria-labelledby="branches-title" className="scroll-mt-24 py-8 sm:py-10" id="branches">
           <div className="grid gap-5 md:grid-cols-[150px_1fr] md:gap-8">
             <div className="flex items-center justify-center rounded-2xl bg-[#eaf2ff] p-5 md:min-h-56 md:[writing-mode:vertical-rl]">
@@ -644,54 +654,6 @@ export function PublicSellerMenuPage({ sellerId, supabase, driverName = '' }) {
           </div>
         </section>
 
-        <section aria-label="Kontak dan newsletter" className="scroll-mt-24 grid gap-4 py-9 sm:gap-5 md:grid-cols-2" id="contact">
-          <div className="rounded-[2rem] border border-[#dce6f4] bg-white p-5 shadow-[0_12px_36px_rgba(11,37,69,.06)] sm:p-7">
-            {contactSent ? (
-              <div aria-live="polite" className="flex min-h-64 flex-col justify-center">
-                <span aria-hidden="true" className="mb-3 grid h-12 w-12 place-items-center rounded-full bg-[#eaf2ff] text-xl text-[#1D5FD6]">✓</span>
-                <p className="mb-1 text-[10px] font-bold uppercase tracking-[.2em] text-[#1D5FD6]">Contact</p>
-                <h2 className="m-0 font-display text-2xl font-extrabold text-[#0B2545]">Terima kasih!</h2>
-                <p className="mb-0 mt-2 text-sm leading-6 text-[#61728d]">Terima kasih sudah mencoba form kontak Suko. Pratinjau ini belum mengirim pesan ke server.</p>
-              </div>
-            ) : (
-              <>
-                <p className="mb-1 text-[10px] font-bold uppercase tracking-[.2em] text-[#1D5FD6]">Contact</p>
-                <h2 className="mb-0 mt-1 font-display text-2xl font-extrabold text-[#0B2545]">Ada yang ingin ditanyakan?</h2>
-                <form className="mt-5 space-y-3" onSubmit={(event) => { event.preventDefault(); setContactSent(true); }}>
-                  <label className="block text-xs font-semibold text-[#53657d]">
-                    Nama
-                    <input autoComplete="name" className="mt-1 min-h-11 w-full rounded-xl border border-[#dce6f4] px-3 py-2 text-sm outline-none transition focus:border-[#1D5FD6] focus:ring-2 focus:ring-blue-100" maxLength={80} name="contact-name" placeholder="Nama kamu" required />
-                  </label>
-                  <label className="block text-xs font-semibold text-[#53657d]">
-                    Email
-                    <input autoComplete="email" className="mt-1 min-h-11 w-full rounded-xl border border-[#dce6f4] px-3 py-2 text-sm outline-none transition focus:border-[#1D5FD6] focus:ring-2 focus:ring-blue-100" name="contact-email" placeholder="nama@email.com" required type="email" />
-                  </label>
-                  <button className="min-h-11 rounded-full bg-[#1D5FD6] px-6 py-2.5 text-xs font-bold text-white transition hover:bg-[#174eb3]" type="submit">Kirim pesan</button>
-                </form>
-              </>
-            )}
-          </div>
-
-          <div className="flex flex-col justify-between rounded-[2rem] bg-[#0B2545] p-5 text-white shadow-[0_12px_36px_rgba(11,37,69,.12)] sm:p-7">
-            <div>
-              <p className="mb-1 text-[10px] font-bold uppercase tracking-[.2em] text-[#91bcff]">Subscribe</p>
-              <h2 className="m-0 font-display text-2xl font-extrabold">Cerita baik, langsung ke inbox.</h2>
-              <p className="mb-0 mt-2 text-sm leading-6 text-blue-100">Dapatkan kabar menu baru dan promo dari Suko.</p>
-            </div>
-            {newsletterJoined ? (
-              <p aria-live="polite" className="mt-6 rounded-xl bg-white/10 p-4 text-sm font-semibold">Terima kasih sudah mencoba newsletter demo. Email belum dikirim atau disimpan.</p>
-            ) : (
-              <form className="mt-6 flex flex-col gap-2 sm:flex-row" onSubmit={(event) => { event.preventDefault(); setNewsletterJoined(true); }}>
-                <label className="sr-only" htmlFor="newsletter-email">Email untuk newsletter</label>
-                <input autoComplete="email" className="min-h-11 min-w-0 flex-1 rounded-full border border-white/20 bg-white px-4 py-2 text-sm text-[#0B2545] outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-[#91bcff]" id="newsletter-email" name="newsletter-email" placeholder="Alamat email kamu" required type="email" />
-                <button className="min-h-11 rounded-full bg-[#1D5FD6] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#3478ed]" type="submit">Subscribe</button>
-              </form>
-            )}
-            <div aria-hidden="true" className="mt-7 flex items-center justify-between border-t border-white/15 pt-5 text-[10px] font-extrabold tracking-[.2em] text-white/60">
-              <span>SUKO COFFEE</span><span>GOOD DAYS, GOOD SIPS</span>
-            </div>
-          </div>
-        </section>
           </>
         )}
 

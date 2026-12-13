@@ -8,7 +8,7 @@ export const demoSellerMenu = {
     { id: 'espresso-addon', name: 'Espresso (Add-on)', category: 'Add-on Coffee & Black', description: 'Tambahan espresso.', price: 2000, priceOptions: [2000], variants: [], stock: 24, emoji: '◉', image: '' },
     { id: 'cream-milk', name: 'Cream (Milk)', category: 'Add-on Milk', description: 'Tambahan cream untuk susu.', price: 2000, priceOptions: [2000], variants: [], stock: 20, emoji: '🥛', image: '' },
     { id: 'americano', name: 'Americano', category: 'Black', description: 'Espresso bold dengan karakter kopi yang bersih.', price: 8000, priceOptions: [8000], variants: [], stock: 18, emoji: '☕', image: '/menu-images/suko_menu_14.png' },
-    { id: 'bb-americano', name: 'BB Americano / Black & Blue Berries', category: 'Black', description: 'Americano buah dengan sentuhan black & blue berries.', price: 10000, priceOptions: [10000], variants: [], stock: 44, emoji: '☕', image: '/menu-images/suko_menu_18.png' },
+    { id: 'bb-americano', name: 'BB Americano / Black & Blue Berries', category: 'Black', description: 'Americano buah dengan sentuhan black & blue berries.', price: 10000, priceOptions: [10000], variants: [], stock: 44, emoji: '☕', image: '/menu-images/suko_menu_18.png', isPopular: true },
     { id: 'honey-bee', name: 'Honey Bee', category: 'Black', description: 'Teh madu yang lembut dan menyegarkan.', price: 12000, priceOptions: [12000, 10000], variants: [], stock: 22, emoji: '🍯', image: '/menu-images/suko_menu_19.png' },
     { id: 'kiwi-memories', name: "Kiwi's Memories", category: 'Black', description: 'Minuman buah kiwi yang segar dan menyenangkan.', price: 10000, priceOptions: [10000], variants: [], stock: 23, emoji: '🥝', image: '/menu-images/suko_menu_16.png' },
     { id: 'lemon-black-squash', name: 'Lemon Black Squash', category: 'Black', description: 'Teh hitam, lemon, dan soda untuk hari yang cerah.', price: 10000, priceOptions: [10000], variants: [], stock: 25, emoji: '🍋', image: '/menu-images/suko_menu_17.png' },
@@ -38,23 +38,18 @@ export const demoSellerMenu = {
 
 export const demoBranches = [
   {
-    name: 'Suko Sudirman',
-    address: 'Jl. Jend. Sudirman No. 18, Jakarta Pusat',
-    hours: 'Setiap hari · 08.00–22.00',
+    name: 'Suko Masjid UIN Suska Riau',
+    address: 'Depan Masjid UIN Suska Riau',
+    hours: 'Setiap hari · 09.00–17.00',
   },
   {
-    name: 'Suko Kemang',
-    address: 'Jl. Kemang Raya No. 5, Jakarta Selatan',
-    hours: 'Setiap hari · 09.00–23.00',
+    name: 'Suko Gedung Psikologi',
+    address: 'Depan Gedung Psikologi UIN Suska Riau',
+    hours: 'Setiap hari · 09.00–17.00',
   },
   {
-    name: 'Suko Bandung',
-    address: 'Jl. Braga No. 42, Bandung',
-    hours: 'Setiap hari · 08.00–21.00',
-  },
-  {
-    name: 'Suko Yogyakarta',
-    address: 'Jl. Prawirotaman No. 12, Yogyakarta',
-    hours: 'Setiap hari · 09.00–22.00',
+    name: 'Suko Gedung PKM',
+    address: 'Depan Gedung PKM UIN Suska Riau',
+    hours: 'Setiap hari · 09.00–17.00',
   },
 ];

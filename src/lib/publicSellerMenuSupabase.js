@@ -64,12 +64,28 @@ export async function loadPublicSellerMenu(supabase, sellerId) {
     throw new Error('Format data menu publik dari Supabase tidak valid.');
   }
 
+  const bestSellerValues = [
+    data.best_seller_ids,
+    data.best_sellers,
+    data.weekly_best_sellers,
+    data.seller?.best_seller_ids,
+    data.seller?.best_sellers,
+  ].find((value) => Array.isArray(value));
+  const bestSellerIds = (bestSellerValues || [])
+    .map((value) => typeof value === 'object' && value !== null
+      ? (value.product_id || value.id)
+      : value)
+    .filter(Boolean)
+    .map(String)
+    .slice(0, 6);
+
   return {
     seller: {
       id: data.seller.id,
       name: data.seller.name,
       driverName: data.seller.driver_name || data.seller.driverName || '',
     },
+    bestSellerIds,
     products: data.products.map((product) => ({
       id: product.id,
       name: product.name,
@@ -78,6 +94,24 @@ export async function loadPublicSellerMenu(supabase, sellerId) {
       stock: Number(product.stock),
       emoji: product.emoji || '☕',
       image: product.image || getMenuImagePath(menuImageFilesByProduct[product.name]),
+      isPopular: Boolean(
+        product.is_popular
+        || product.isPopular
+        || product.is_best_seller
+        || product.best_seller
+      ),
+      bestSellerRank: Number(
+        product.best_seller_rank
+        || product.weekly_rank
+        || product.popularity_rank
+        || 0,
+      ),
+      weeklySalesCount: Number(
+        product.weekly_sales_count
+        || product.weekly_sales
+        || product.best_seller_sales
+        || 0,
+      ),
       variantImages: Object.fromEntries(
         Object.entries(menuVariantImageFilesByProduct[product.name] || {})
           .map(([variant, filename]) => [variant, getMenuImagePath(filename)]),
